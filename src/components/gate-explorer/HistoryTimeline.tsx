@@ -1,6 +1,5 @@
-import { motion } from "framer-motion";
 import { useGateExplorerStore } from "@/store/gateExplorerStore";
-import { colors, borderRadius, effects } from "@/design/tokens";
+import { colors, borderRadius } from "@/design/tokens";
 import { Button } from "@/components/ui/Button";
 
 interface HistoryTimelineProps {

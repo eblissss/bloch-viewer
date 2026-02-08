@@ -4,17 +4,14 @@ import { BlochSphere } from "@/components/gate-explorer/BlochSphere";
 import { GateControls } from "@/components/gate-explorer/GateControls";
 import { StatePanel } from "@/components/gate-explorer/StatePanel";
 import { HistoryTimeline } from "@/components/gate-explorer/HistoryTimeline";
-import { Button } from "@/components/ui/Button";
-import { colors, borderRadius, typography, effects } from "@/design/tokens";
+import { colors, borderRadius, typography} from "@/design/tokens";
 import { createState } from "@/lib/quantum/state";
 
 export const GateExplorer = () => {
   const {
     currentState,
     applyGate,
-    reset,
     trailEnabled,
-    setTrailEnabled,
     stepBack,
     stepForward,
   } = useGateExplorerStore();
@@ -80,7 +77,7 @@ export const GateExplorer = () => {
       </header>
 
       {/* Main Content - 3 Column Fluid Layout */}
-      <main className="flex-1 flex overflow-hidden gap-3 px-8 max-w-[1800px] mx-auto w-full">
+      <main className="flex-1 flex overflow-hidden px-8 max-w-[1800px] mx-auto w-full">
         {/* Left Sidebar: State Info - 280px */}
         <aside className="w-[240px] xl:w-[280px] flex-shrink-0 flex flex-col">
           <div>
