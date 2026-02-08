@@ -1,22 +1,24 @@
-import { Button } from './components/ui/Button'
-import { colors, spacing, effects } from './design/tokens'
+import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
+import { Button } from "./components/ui/Button";
+import { colors, spacing, effects } from "./design/tokens";
+import { GateExplorer } from "./pages/GateExplorer";
 
-function App() {
+function HomePage() {
   return (
     <div
       className="min-h-screen flex items-center justify-center"
       style={{
         backgroundColor: colors.background,
-        padding: spacing.xl
+        padding: spacing.xl,
       }}
     >
       <div
         className="max-w-2xl w-full"
         style={{
           backgroundColor: colors.surface.primary,
-          padding: spacing['2xl'],
-          borderRadius: '1.5rem',
-          boxShadow: effects.shadow.soft
+          padding: spacing["2xl"],
+          borderRadius: "1.5rem",
+          boxShadow: effects.shadow.soft,
         }}
       >
         <h1
@@ -24,7 +26,7 @@ function App() {
           style={{
             color: colors.text.primary,
             fontWeight: 700,
-            marginBottom: spacing.lg
+            marginBottom: spacing.lg,
           }}
         >
           Quantum Toolkit
@@ -34,26 +36,25 @@ function App() {
           className="font-body text-lg mb-8"
           style={{
             color: colors.text.secondary,
-            marginBottom: spacing.xl
+            marginBottom: spacing.xl,
           }}
         >
-          A visualization tool for Bloch spheres and quantum state representation.
-          Experience the beauty of quantum mechanics with elegant, physics-based animations.
+          A visualization tool for Bloch spheres and quantum state
+          representation. Experience the beauty of quantum mechanics with
+          elegant, physics-based animations.
         </p>
 
-        <div
-          className="flex gap-4 flex-wrap"
-          style={{ gap: spacing.md }}
-        >
-          <Button variant="primary" size="md">
-            Get Started
-          </Button>
-          <Button variant="secondary" size="md">
-            Explore Gates
-          </Button>
-          <Button variant="ghost" size="md">
-            Learn More
-          </Button>
+        <div className="flex gap-4 flex-wrap" style={{ gap: spacing.md }}>
+          <Link to="/gate-explorer">
+            <Button variant="primary" size="md">
+              Get Started
+            </Button>
+          </Link>
+          <Link to="/gate-explorer">
+            <Button variant="secondary" size="md">
+              Explore Gates
+            </Button>
+          </Link>
         </div>
 
         <div
@@ -62,7 +63,7 @@ function App() {
             marginTop: spacing.xl,
             padding: spacing.md,
             backgroundColor: colors.surface.secondary,
-            borderRadius: '0.75rem'
+            borderRadius: "0.75rem",
           }}
         >
           <h2
@@ -70,28 +71,48 @@ function App() {
             style={{
               color: colors.quantum.deepIndigo,
               fontWeight: 600,
-              marginBottom: spacing.sm
+              marginBottom: spacing.sm,
             }}
           >
-            Phase 0: Foundation Complete
+            Phase 2: Polish & Details Complete
           </h2>
           <p
             className="font-body"
             style={{
               color: colors.text.secondary,
-              fontSize: '0.875rem'
+              fontSize: "0.875rem",
             }}
           >
-            ✓ Design system with semantic tokens<br />
-            ✓ Smooth 60fps animations with Framer Motion<br />
-            ✓ Paper-like aesthetic with subtle texture<br />
-            ✓ Typography system (Crimson Pro + Inter)<br />
-            ✓ Component library foundation
+            ✓ Design system with semantic tokens
+            <br />
+            ✓ Smooth 60fps animations with Framer Motion
+            <br />
+            ✓ Paper-like aesthetic with subtle texture
+            <br />
+            ✓ Interactive 3D Bloch sphere visualization
+            <br />
+            ✓ Quantum gate library with rotation gates
+            <br />
+            ✓ Enhanced state panel with density matrix
+            <br />
+            ✓ Visual history timeline with keyboard shortcuts
+            <br />✓ Expand/collapse panels for focused work
           </p>
         </div>
       </div>
     </div>
-  )
+  );
 }
 
-export default App
+function App() {
+  return (
+    <Router>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/gate-explorer" element={<GateExplorer />} />
+      </Routes>
+    </Router>
+  );
+}
+
+export default App;
