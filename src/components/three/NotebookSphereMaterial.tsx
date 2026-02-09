@@ -2,7 +2,10 @@ import { useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { generatePaperTexture } from "@/utils/textureUtils";
-import { notebookSphereVertexShader, notebookSphereFragmentShader } from "@/shaders/sketchyLine";
+import {
+  notebookSphereVertexShader,
+  notebookSphereFragmentShader,
+} from "@/shaders/sketchyLine";
 import { colors } from "@/design/tokens";
 
 interface NotebookSphereMaterialProps {
@@ -27,7 +30,7 @@ export const NotebookSphereMaterial = ({
   // Create shader material
   const materialRef = useMemo(() => {
     const colorObj = new THREE.Color(color);
-    
+
     return new THREE.ShaderMaterial({
       vertexShader: notebookSphereVertexShader,
       fragmentShader: notebookSphereFragmentShader,

@@ -13,6 +13,7 @@ export default {
         surface: colors.surface,
         text: colors.text,
         quantum: colors.quantum,
+        highlighter: colors.highlighter,
         success: colors.success,
         warning: colors.warning,
         error: colors.error,
@@ -33,9 +34,10 @@ export default {
       borderRadius,
       spacing,
       fontFamily: {
-        heading: "'Crimson Pro', serif",
+        heading: "'Caveat', cursive",
         body: "'Inter', -apple-system, system-ui, sans-serif",
-        mono: "'JetBrains Mono', 'Fira Code', monospace",
+        mono: "'Courier Prime', 'Courier New', monospace",
+        handwritten: "'Kalam', cursive",
       },
       boxShadow: {
         'subtle': '0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04)',

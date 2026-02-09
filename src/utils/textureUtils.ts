@@ -4,7 +4,9 @@ import * as THREE from "three";
  * Generate a paper texture using Canvas API
  * Returns a THREE.CanvasTexture with warm paper grain
  */
-export const generatePaperTexture = (size: number = 512): THREE.CanvasTexture => {
+export const generatePaperTexture = (
+  size: number = 512,
+): THREE.CanvasTexture => {
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
@@ -21,8 +23,8 @@ export const generatePaperTexture = (size: number = 512): THREE.CanvasTexture =>
   for (let i = 0; i < data.length; i += 4) {
     // Generate pseudo-random noise
     const noise = (Math.random() - 0.5) * 20;
-    
-    data[i] += noise;     // R
+
+    data[i] += noise; // R
     data[i + 1] += noise; // G
     data[i + 2] += noise; // B
     // Alpha stays at 255

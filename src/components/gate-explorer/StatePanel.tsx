@@ -1,10 +1,13 @@
-import { motion } from "framer-motion";
 import {
   QuantumState,
   getMeasurementProbabilities,
   Complex,
 } from "@/lib/quantum/state";
-import { colors, borderRadius, typography } from "@/design/tokens";
+import { colors, typography } from "@/design/tokens";
+import { useEffect, useRef } from "react";
+import rough from "roughjs";
+
+const typewriterFontFamily = typography.mono.fontFamily;
 
 interface StatePanelProps {
   state: QuantumState;
@@ -13,18 +16,12 @@ interface StatePanelProps {
 
 export const StatePanel = ({ state, compact = false }: StatePanelProps) => {
   const probabilities = getMeasurementProbabilities(state);
-  const spacing = compact ? "space-y-3" : "space-y-5";
+  const spacing = compact ? "space-y-4" : "space-y-5";
 
   return (
-    <div
-      className={spacing}
-      style={{
-        backgroundColor: colors.background,
-        borderRadius: borderRadius.lg,
-      }}
-    >
+    <div className={spacing}>
       {/* Statevector Section */}
-      <Section title="Statevector">
+      <Section title="Statevector" highlightColor={colors.highlighter.blue}>
         <div className="space-y-2">
           <AmplitudeRow basis="|0⟩" amplitude={state.amplitudes[0]} />
           <AmplitudeRow basis="|1⟩" amplitude={state.amplitudes[1]} />
@@ -33,12 +30,17 @@ export const StatePanel = ({ state, compact = false }: StatePanelProps) => {
 
       {/* Bloch Coordinates Section */}
       {state.bloch && (
-        <>
+        <Section title="Bloch Coords" highlightColor={colors.highlighter.pink}>
           <div className="space-y-2 font-mono text-sm">
             <div>
               <div
                 className="text-xs uppercase tracking-wide mb-1.5"
-                style={{ color: colors.text.muted }}
+                style={{
+                  color: colors.text.muted,
+                  fontFamily: typewriterFontFamily,
+                  fontSize: typography.scale.small,
+                  fontWeight: typography.body.weights.semibold,
+                }}
               >
                 Spherical
               </div>
@@ -55,7 +57,12 @@ export const StatePanel = ({ state, compact = false }: StatePanelProps) => {
             <div>
               <div
                 className="text-xs uppercase tracking-wide mb-1.5"
-                style={{ color: colors.text.muted }}
+                style={{
+                  color: colors.text.muted,
+                  fontFamily: typewriterFontFamily,
+                  fontSize: typography.scale.small,
+                  fontWeight: typography.body.weights.semibold,
+                }}
               >
                 Cartesian
               </div>
@@ -66,11 +73,11 @@ export const StatePanel = ({ state, compact = false }: StatePanelProps) => {
               </div>
             </div>
           </div>
-        </>
+        </Section>
       )}
 
       {/* Measurement Probabilities Section */}
-      <Section title="Measurement">
+      <Section title="Measurement" highlightColor={colors.highlighter.green}>
         <div className="flex gap-6">
           <ProbabilityCompact
             label="|0⟩"
@@ -86,42 +93,51 @@ export const StatePanel = ({ state, compact = false }: StatePanelProps) => {
       </Section>
 
       {/* Density Matrix Section */}
-      <Section title="Density Matrix">
+      <Section
+        title="Density Matrix"
+        highlightColor={colors.highlighter.orange}
+      >
         <DensityMatrixDisplay state={state} />
       </Section>
     </div>
   );
 };
 
-// Subtle divider for notebook aesthetic
-const Divider = () => (
-  <div
-    className="h-px"
-    style={{
-      background: `linear-gradient(90deg, transparent 0%, ${colors.border.subtle} 10%, ${colors.border.primary} 50%, ${colors.border.subtle} 90%, transparent 100%)`,
-      opacity: 0.5,
-    }}
-  />
-);
-
-// Section with icon and title - notebook style
+// Section with marker-style header and highlighter color (matching GateControls style)
 const Section = ({
   title,
+  highlightColor,
   children,
 }: {
   title: string;
+  highlightColor: string;
   children: React.ReactNode;
 }) => (
   <div className="space-y-2">
-    <h4
-      className="font-heading flex items-center"
-      style={{
-        fontSize: typography.scale.h3,
-        color: colors.quantum.deepIndigo,
-      }}
-    >
-      {title}
-    </h4>
+    {/* Marker header */}
+    <div className="relative inline-block">
+      {/* Highlighter background */}
+      <div
+        className="absolute inset-0 -inset-x-2 -inset-y-0.5"
+        style={{
+          backgroundColor: highlightColor,
+          opacity: 0.5,
+          transform: "skewX(-2deg)",
+          borderRadius: "2px",
+        }}
+      />
+      {/* Text */}
+      <h4
+        className="font-handwritten font-bold relative"
+        style={{
+          fontSize: typography.scale.h3,
+          color: colors.text.primary,
+          letterSpacing: "0.02em",
+        }}
+      >
+        {title}
+      </h4>
+    </div>
     {children}
   </div>
 );
@@ -134,31 +150,73 @@ const AmplitudeRow = ({
   basis: string;
   amplitude: Complex;
 }) => {
-  const formatComplex = () => {
-    if (Math.abs(amplitude.imag) < 0.001) {
-      return amplitude.real.toFixed(3);
-    }
-    if (Math.abs(amplitude.real) < 0.001) {
-      return `${amplitude.imag.toFixed(3)}i`;
-    }
-    const sign = amplitude.imag >= 0 ? "+" : "";
-    return `${amplitude.real.toFixed(3)}${sign}${amplitude.imag.toFixed(3)}i`;
-  };
+  const hasReal = Math.abs(amplitude.real) >= 0.001;
+  const hasImag = Math.abs(amplitude.imag) >= 0.001;
 
   return (
-    <div className="flex items-center gap-3">
-      <span
-        className="font-mono text-sm min-w-[2.5rem]"
-        style={{ color: colors.text.primary }}
-      >
-        {basis}
-      </span>
-      <span
-        className="font-mono text-sm min-w-[8rem] text-right"
-        style={{ color: colors.text.primary }}
-      >
-        {formatComplex()}
-      </span>
+    <div className="flex items-baseline gap-3">
+      <div className="min-w-[2rem] text-left">
+        <span
+          className="font-handwritten inline-block"
+          style={{
+            color: colors.text.primary,
+            fontSize: typography.scale.h3,
+            fontWeight: typography.body.weights.semibold,
+          }}
+        >
+          {basis}
+        </span>
+      </div>
+      <div className="flex items-baseline gap-2 text-sm">
+        {hasReal && (
+          <span
+            style={{
+              color: colors.text.primary,
+              fontFamily: typewriterFontFamily,
+              fontSize: typography.scale.body,
+              fontWeight: typography.body.weights.semibold,
+            }}
+          >
+            {amplitude.real.toFixed(3)}
+          </span>
+        )}
+        {hasImag && (
+          <>
+            {hasReal && (
+              <span
+                style={{
+                  color: colors.text.muted,
+                  fontFamily: typewriterFontFamily,
+                  fontSize: typography.scale.body,
+                  fontWeight: typography.body.weights.semibold,
+                }}
+              >
+                {amplitude.imag >= 0 ? "+" : ""}
+              </span>
+            )}
+            <span
+              style={{
+                color: colors.text.primary,
+                fontFamily: typewriterFontFamily,
+                fontSize: typography.scale.body,
+                fontWeight: typography.body.weights.semibold,
+              }}
+            >
+              {amplitude.imag.toFixed(3)}i
+            </span>
+          </>
+        )}
+        {!hasReal && !hasImag && (
+          <span
+            style={{
+              color: colors.text.primary,
+              fontFamily: typewriterFontFamily,
+            }}
+          >
+            0.000
+          </span>
+        )}
+      </div>
     </div>
   );
 };
@@ -175,12 +233,25 @@ const CoordinateCompact = ({
 }) => (
   <div className="flex items-baseline gap-1.5 flex-1">
     <span
-      className="text-xs uppercase tracking-wide font-medium"
-      style={{ color: colors.text.muted }}
+      className="uppercase tracking-wide"
+      style={{
+        color: colors.text.muted,
+        fontFamily: typewriterFontFamily,
+        fontSize: typography.scale.body,
+        fontWeight: typography.body.weights.semibold,
+      }}
     >
       {label}
     </span>
-    <span className="font-semibold" style={{ color: colors.text.primary }}>
+    <span
+      className="font-semibold"
+      style={{
+        color: colors.text.primary,
+        fontFamily: typewriterFontFamily,
+        fontSize: typography.scale.body,
+        fontWeight: typography.body.weights.semibold,
+      }}
+    >
       {isPolar ? (
         <>{((value * 180) / Math.PI).toFixed(0)}°</>
       ) : (
@@ -190,7 +261,7 @@ const CoordinateCompact = ({
   </div>
 );
 
-// Compact probability display for inline layout
+// Compact probability display for inline layout with scribble bar
 const ProbabilityCompact = ({
   label,
   probability,
@@ -199,19 +270,58 @@ const ProbabilityCompact = ({
   label: string;
   probability: number;
   color: string;
-}) => (
-  <div className="flex items-center gap-3 flex-1 font-mono">
-    <span className="text-sm" style={{ color: colors.text.primary }}>
-      {label}
-    </span>
-    <span
-      className="font-semibold text-sm min-w-[3rem] text-right"
-      style={{ color: colors.text.primary }}
-    >
-      {(probability * 100).toFixed(1)}%
-    </span>
-  </div>
-);
+}) => {
+  const percent = Math.max(0, Math.min(1, probability)) * 100;
+  const scribblePattern =
+    "repeating-linear-gradient(135deg, rgba(255,255,255,0.7) 0 2px, transparent 2px 4px)";
+
+  return (
+    <div className="flex flex-1 flex-col gap-2 font-mono">
+      <div className="flex items-baseline justify-between gap-2">
+        <span
+          className="text-sm"
+          style={{
+            color: colors.text.primary,
+            fontFamily: typewriterFontFamily,
+            fontSize: typography.scale.body,
+            fontWeight: typography.body.weights.semibold,
+          }}
+        >
+          {label}
+        </span>
+        <span
+          className="font-semibold text-sm min-w-[3rem] text-right"
+          style={{
+            color: colors.text.primary,
+            fontFamily: typewriterFontFamily,
+            fontSize: typography.scale.body,
+            fontWeight: typography.body.weights.semibold,
+          }}
+        >
+          {(probability * 100).toFixed(1)}%
+        </span>
+      </div>
+      <div
+        className="h-3 w-full overflow-hidden rounded-full border"
+        style={{
+          backgroundColor: colors.surface.secondary,
+          borderColor: colors.border.secondary,
+        }}
+      >
+        <div
+          className="h-full rounded-full"
+          style={{
+            width: `${percent}%`,
+            backgroundColor: color,
+            backgroundImage: scribblePattern,
+            backgroundBlendMode: "screen",
+            boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.25)",
+          }}
+        />
+      </div>
+    </div>
+  );
+};
 
 const DensityMatrixDisplay = ({ state }: { state: QuantumState }) => {
   // ρ = |ψ⟩⟨ψ| for pure states
@@ -238,19 +348,8 @@ const DensityMatrixDisplay = ({ state }: { state: QuantumState }) => {
   return (
     <div className="flex items-center font-mono text-sm">
       {/* Left bracket */}
-      <div className="flex flex-col items-center justify-center h-24">
-        <div
-          className="w-2 h-1 border-l-2 border-t-2"
-          style={{ borderColor: colors.text.secondary }}
-        ></div>
-        <div
-          className="w-2 flex-1 border-l-2"
-          style={{ borderColor: colors.text.secondary }}
-        ></div>
-        <div
-          className="w-2 h-1 border-l-2 border-b-2"
-          style={{ borderColor: colors.text.secondary }}
-        ></div>
+      <div className="flex items-center justify-center h-24">
+        <SketchyBracket orientation="left" height={96} width={22} />
       </div>
 
       {/* Matrix content */}
@@ -258,11 +357,26 @@ const DensityMatrixDisplay = ({ state }: { state: QuantumState }) => {
         {rho.map((row, i) =>
           row.map((val, j) => (
             <div key={`${i}-${j}`} className="text-center min-w-[4rem]">
-              <div style={{ color: colors.text.primary }}>
+              <div
+                style={{
+                  color: colors.text.primary,
+                  fontFamily: typewriterFontFamily,
+                  fontSize: typography.scale.body,
+                  fontWeight: typography.body.weights.semibold,
+                }}
+              >
                 {val.real.toFixed(3)}
               </div>
               {Math.abs(val.imag) > 0.001 && (
-                <div className="text-xs" style={{ color: colors.text.muted }}>
+                <div
+                  className="text-xs"
+                  style={{
+                    color: colors.text.muted,
+                    fontFamily: typewriterFontFamily,
+                    fontSize: typography.scale.body,
+                    fontWeight: typography.body.weights.semibold,
+                  }}
+                >
                   {val.imag >= 0 ? "+" : ""}
                   {val.imag.toFixed(3)}i
                 </div>
@@ -273,20 +387,85 @@ const DensityMatrixDisplay = ({ state }: { state: QuantumState }) => {
       </div>
 
       {/* Right bracket */}
-      <div className="flex flex-col items-center justify-center h-24">
-        <div
-          className="w-2 h-1 border-r-2 border-t-2"
-          style={{ borderColor: colors.text.secondary }}
-        ></div>
-        <div
-          className="w-2 flex-1 border-r-2"
-          style={{ borderColor: colors.text.secondary }}
-        ></div>
-        <div
-          className="w-2 h-1 border-r-2 border-b-2"
-          style={{ borderColor: colors.text.secondary }}
-        ></div>
+      <div className="flex items-center justify-center h-24">
+        <SketchyBracket orientation="right" height={96} width={22} />
       </div>
     </div>
+  );
+};
+
+type BracketOrientation = "left" | "right";
+
+const SketchyBracket = ({
+  orientation,
+  height = 96,
+  width = 20,
+  color = colors.text.secondary,
+  roughness = 1.2,
+  strokeWidth = 1.5,
+}: {
+  orientation: BracketOrientation;
+  height?: number;
+  width?: number;
+  color?: string;
+  roughness?: number;
+  strokeWidth?: number;
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, width, height);
+
+    const rc = rough.canvas(canvas);
+    const pad = 6;
+    const verticalX = orientation === "left" ? pad : width - pad;
+    const topY = pad;
+    const bottomY = height - pad;
+    const horizontalStart = orientation === "left" ? verticalX : pad;
+    const horizontalEnd = orientation === "left" ? width - pad : verticalX;
+
+    const baseSeed = orientation === "left" ? 218 : 229;
+
+    const lineOptions = {
+      strokeWidth,
+      roughness,
+      stroke: color,
+    };
+
+    rc.line(horizontalStart, topY, horizontalEnd, topY, {
+      ...lineOptions,
+      seed: baseSeed,
+    });
+    rc.line(verticalX, topY, verticalX, bottomY, {
+      ...lineOptions,
+      seed: baseSeed + 1,
+    });
+    rc.line(horizontalStart, bottomY, horizontalEnd, bottomY, {
+      ...lineOptions,
+      seed: baseSeed + 2,
+    });
+  }, [orientation, height, width, color, roughness, strokeWidth]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="block"
+      aria-hidden
+      style={{ width: `${width}px`, height: `${height}px` }}
+    />
   );
 };

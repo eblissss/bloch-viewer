@@ -1,16 +1,16 @@
 import { useGateExplorerStore } from "@/store/gateExplorerStore";
-import { colors, borderRadius } from "@/design/tokens";
+import { colors, typography } from "@/design/tokens";
 import { Button } from "@/components/ui/Button";
+import { motion } from "framer-motion";
+import { useEffect, useRef } from "react";
+import rough from "roughjs";
 
 interface HistoryTimelineProps {
   compact?: boolean;
   inline?: boolean;
 }
 
-export const HistoryTimeline = ({
-  compact = false,
-  inline = false,
-}: HistoryTimelineProps) => {
+export const HistoryTimeline = ({ compact = false }: HistoryTimelineProps) => {
   const {
     history,
     currentHistoryIndex,
@@ -20,15 +20,85 @@ export const HistoryTimeline = ({
     clearHistory,
   } = useGateExplorerStore();
 
-  // Show fewer items in compact mode
-  const visibleCount = compact ? 5 : 7;
+  const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
+  const backgroundCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  // Always show exactly 5 gates (including initial state)
+  const maxGates = 5;
+
+  // Calculate which gates to show (center around current position)
   const startIndex = Math.max(
     0,
-    currentHistoryIndex - Math.floor(visibleCount / 2),
+    currentHistoryIndex - Math.floor(maxGates / 2),
   );
-  const endIndex = Math.min(history.length, startIndex + visibleCount);
-  const visibleHistory = history.slice(startIndex, endIndex);
-  const hasMore = history.length > visibleCount;
+
+  // Adjust start if we're near the end
+  const adjustedStart = Math.max(
+    0,
+    Math.min(startIndex, history.length - maxGates),
+  );
+  const visibleHistory = history.slice(
+    adjustedStart,
+    adjustedStart + Math.min(maxGates, history.length),
+  );
+  const visibleHistorySignature = visibleHistory
+    .map((item) => item.timestamp)
+    .join(",");
+
+  // Draw rough.js boxes with deterministic seed
+  useEffect(() => {
+    canvasRefs.current.forEach((canvas, idx) => {
+      if (!canvas) return;
+
+      const actualIndex = adjustedStart + idx;
+      const isCurrent = actualIndex === currentHistoryIndex;
+
+      const rc = rough.canvas(canvas);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      // Clear canvas
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw sketchy rectangle with seed for deterministic rendering
+      rc.rectangle(2, 2, canvas.width - 4, canvas.height - 4, {
+        stroke: colors.text.primary,
+        strokeWidth: 2,
+        fill: isCurrent ? colors.highlighter.peach : "rgba(255, 255, 255, 0.9)",
+        fillStyle: "solid",
+        roughness: 1.2,
+        bowing: 1,
+        seed: actualIndex + 1000, // Deterministic seed based on position
+      });
+    });
+  }, [
+    history.length,
+    currentHistoryIndex,
+    adjustedStart,
+    visibleHistorySignature,
+  ]);
+
+  // Draw rough.js outline around timeline
+  useEffect(() => {
+    const canvas = backgroundCanvasRef.current;
+    if (!canvas) return;
+
+    const rc = rough.canvas(canvas);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    rc.rectangle(4, 4, canvas.width - 8, canvas.height - 8, {
+      stroke: colors.text.primary,
+      strokeWidth: 2.5,
+      fill: `${colors.surface.primary}60`,
+      fillStyle: "solid",
+      roughness: 1.0,
+      bowing: 0.5,
+      seed: 42,
+    });
+  }, [compact]);
 
   if (history.length === 0) {
     return null; // Don't show timeline if no history
@@ -36,137 +106,180 @@ export const HistoryTimeline = ({
 
   return (
     <div
-      className={compact ? "px-3 py-2 rounded-lg" : "px-4 py-3 rounded-lg"}
+      className="relative inline-block"
       style={{
-        backgroundColor: inline
-          ? "rgba(255, 255, 255, 0.5)"
-          : colors.surface.secondary,
-        borderRadius: borderRadius.lg,
+        padding: compact ? "12px 16px" : "14px 20px",
+        // Subtle shadow for depth
+        boxShadow:
+          "0 2px 8px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.3)",
       }}
     >
+      {/* Rough.js outline canvas */}
+      <canvas
+        ref={backgroundCanvasRef}
+        className="absolute inset-0 pointer-events-none"
+        width={800}
+        height={compact ? 60 : 80}
+        style={{
+          width: "100%",
+          height: "100%",
+        }}
+      />
       <div
         className={
-          compact ? "flex items-center gap-2" : "flex items-center gap-4"
+          compact
+            ? "inline-flex items-center gap-2 relative z-10"
+            : "inline-flex items-center gap-3 relative z-10"
         }
       >
-        {/* Back button */}
+        {/* Undo button */}
         <button
           onClick={stepBack}
           disabled={currentHistoryIndex === 0}
-          className="p-2 rounded-lg transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-2 rounded transition-all disabled:opacity-30 disabled:cursor-not-allowed flex-shrink-0 hover:bg-white/40"
           style={{
             color: colors.text.primary,
-            borderRadius: borderRadius.md,
-            backgroundColor:
-              currentHistoryIndex === 0
-                ? "transparent"
-                : colors.surface.primary,
           }}
-          title="Step back (←)"
+          title="Undo (←)"
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-            <path
-              d="M10 12L6 8l4-4"
-              stroke="currentColor"
-              strokeWidth="2"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 7v6h6" />
+            <path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13" />
           </svg>
         </button>
 
-        {/* Timeline chips */}
-        <div className="flex-1 flex items-center gap-2 overflow-x-auto">
-          {startIndex > 0 && hasMore && (
-            <span
-              className="text-xs font-mono"
-              style={{ color: colors.text.muted }}
-            >
-              ...{startIndex} more
-            </span>
-          )}
+        {/* Circuit diagram - quantum wire with gate blocks */}
+        <div
+          className="flex items-center gap-0 relative"
+          style={{ minHeight: "44px" }}
+        >
+          {/* Quantum wire (horizontal line) - only as long as gates */}
+          <div
+            className="absolute top-1/2 h-0.5"
+            style={{
+              left: "18px", // Center of first gate
+              right: `${(maxGates - visibleHistory.length) * 44 + 18}px`, // Center of last visible gate
+              backgroundColor: colors.text.secondary,
+              opacity: 0.3,
+              transform: "translateY(-50%)",
+              zIndex: 0,
+            }}
+          />
 
-          {visibleHistory.map((item, idx) => {
-            const actualIndex = startIndex + idx;
+          {/* Reserve space for exactly 5 gates */}
+          {Array.from({ length: maxGates }).map((_, idx) => {
+            const item = visibleHistory[idx];
+
+            if (!item) {
+              // Empty slot - reserve space
+              return (
+                <div
+                  key={`empty-${idx}`}
+                  style={{ width: "36px", height: "36px", margin: "0 4px" }}
+                />
+              );
+            }
+
+            const actualIndex = adjustedStart + idx;
             const isCurrent = actualIndex === currentHistoryIndex;
-            const isPast = actualIndex < currentHistoryIndex;
-            const isFuture = actualIndex > currentHistoryIndex;
 
             return (
-              <button
+              <div
                 key={item.timestamp}
-                onClick={() => goToHistoryIndex(actualIndex)}
-                className="px-4 py-2 rounded-lg font-mono text-base transition-all whitespace-nowrap active:scale-95 hover:scale-98"
-                style={{
-                  backgroundColor: isCurrent
-                    ? colors.quantum.electricBlue
-                    : isPast
-                      ? colors.surface.tertiary
-                      : "rgba(255, 255, 255, 0.5)",
-                  color: isCurrent ? colors.text.inverse : colors.text.primary,
-                  borderRadius: borderRadius.md,
-                  opacity: isFuture ? 0.5 : 1,
-                  borderColor: colors.text.primary,
-                }}
+                className="flex items-center"
+                style={{ margin: "0 4px" }}
               >
-                {item.gateName}
-              </button>
+                {/* Gate block with rough.js canvas background */}
+                <motion.button
+                  onClick={() => goToHistoryIndex(actualIndex)}
+                  className="relative flex items-center justify-center"
+                  style={{
+                    width: "36px",
+                    height: "36px",
+                  }}
+                  whileHover={{
+                    scale: 1.1,
+                    transition: { duration: 0.15 },
+                  }}
+                  whileTap={{ scale: 0.95 }}
+                  title={`${item.gateName}`}
+                >
+                  {/* Rough.js canvas for sketchy box */}
+                  <canvas
+                    ref={(el) => {
+                      canvasRefs.current[idx] = el;
+                    }}
+                    width={36}
+                    height={36}
+                    className="absolute inset-0"
+                    style={{ pointerEvents: "none" }}
+                  />
+
+                  {/* Gate label */}
+                  <span
+                    className="relative z-10 font-handwritten text-base"
+                    style={{
+                      color: colors.text.primary,
+                      fontWeight: isCurrent ? 700 : 600,
+                    }}
+                  >
+                    {item.gateName}
+                  </span>
+                </motion.button>
+              </div>
             );
           })}
-
-          {endIndex < history.length && hasMore && (
-            <span
-              className="text-xs font-mono"
-              style={{ color: colors.text.muted }}
-            >
-              +{history.length - endIndex} more
-            </span>
-          )}
         </div>
 
-        {/* Forward button */}
+        {/* Redo button */}
         <button
           onClick={stepForward}
           disabled={currentHistoryIndex === history.length - 1}
-          className="p-2 rounded-lg transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-2 rounded transition-all disabled:opacity-30 disabled:cursor-not-allowed flex-shrink-0 hover:bg-white/40"
           style={{
             color: colors.text.primary,
-            borderRadius: borderRadius.md,
-            backgroundColor:
-              currentHistoryIndex === history.length - 1
-                ? "transparent"
-                : colors.surface.primary,
           }}
-          title="Step forward (→)"
+          title="Redo (→)"
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-            <path
-              d="M6 4l4 4-4 4"
-              stroke="currentColor"
-              strokeWidth="2"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M21 7v6h-6" />
+            <path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7" />
           </svg>
         </button>
 
         {/* Reset button */}
-        <Button variant="ghost" size="sm" onClick={clearHistory}>
-          Reset
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={clearHistory}
+          className="flex-shrink-0 hover:bg-transparent"
+        >
+          <span
+            className="font-handwritten"
+            style={{ fontSize: typography.scale.body }}
+          >
+            Clear
+          </span>
         </Button>
       </div>
-
-      {/* Keyboard hint - hidden in compact mode */}
-      {!compact && (
-        <div
-          className="mt-2 text-xs text-center"
-          style={{ color: colors.text.muted }}
-        >
-          Use ← → arrow keys to navigate
-        </div>
-      )}
     </div>
   );
 };

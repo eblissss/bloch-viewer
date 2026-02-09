@@ -3,6 +3,7 @@ import {
   QuantumState,
   createState,
   stateVectorToBloch,
+  blochToStateVector,
 } from "@/lib/quantum/state";
 import { gates, applyGate, GateMatrix } from "@/lib/quantum/gates";
 import { Complex } from "@/lib/quantum/state";
@@ -28,7 +29,8 @@ interface GateExplorerState {
 
   // Actions
   applyGate: (gateId: string, theta?: number) => void;
-  setState: (state: QuantumState) => void;
+  setState: (state: QuantumState, stateName?: string) => void;
+  setStateFromBloch: (theta: number, phi: number) => void;
   goToHistoryIndex: (index: number) => void;
   stepBack: () => void;
   stepForward: () => void;
@@ -85,9 +87,7 @@ export const useGateExplorerStore = create<GateExplorerState>((set, get) => ({
       ...currentHistory,
       {
         gateId,
-        gateName:
-          gateId +
-          (theta !== undefined ? ` (${(theta / Math.PI).toFixed(2)}π)` : ""),
+        gateName: gateId, // No rotation angle in gate name
         state: newState,
         timestamp: Date.now(),
       },
@@ -104,7 +104,7 @@ export const useGateExplorerStore = create<GateExplorerState>((set, get) => ({
     setTimeout(() => set({ isAnimating: false }), 500);
   },
 
-  setState: (state: QuantumState) => {
+  setState: (state: QuantumState, stateName?: string) => {
     // Compute Bloch coordinates if not provided
     if (!state.bloch) {
       const blochCoords = stateVectorToBloch(state);
@@ -115,7 +115,7 @@ export const useGateExplorerStore = create<GateExplorerState>((set, get) => ({
     const newHistory = [
       {
         gateId: "preset",
-        gateName: "Preset",
+        gateName: stateName || "|0⟩",
         state,
         timestamp: Date.now(),
       },
@@ -125,6 +125,16 @@ export const useGateExplorerStore = create<GateExplorerState>((set, get) => ({
       currentState: state,
       history: newHistory,
       currentHistoryIndex: 0,
+    });
+  },
+
+  setStateFromBloch: (theta: number, phi: number) => {
+    const state = blochToStateVector(theta, phi);
+
+    // Update current state without clearing history
+    // This is for interactive dragging
+    set({
+      currentState: state,
     });
   },
 
@@ -170,16 +180,12 @@ export const useGateExplorerStore = create<GateExplorerState>((set, get) => ({
   },
 
   clearHistory: () => {
-    const currentState = get().currentState;
+    // Keep only the initial state (first item in history)
+    const history = get().history;
+    const initialItem = history[0];
     set({
-      history: [
-        {
-          gateId: "current",
-          gateName: "History Cleared",
-          state: currentState,
-          timestamp: Date.now(),
-        },
-      ],
+      currentState: initialItem.state,
+      history: [initialItem],
       currentHistoryIndex: 0,
     });
   },

@@ -86,6 +86,35 @@ export const stateVectorToBloch = (
   return { x, y, z, theta, phi };
 };
 
+// Convert Bloch coordinates to statevector
+// Uses the standard parameterization:
+// |ψ⟩ = cos(θ/2)|0⟩ + e^(iφ) sin(θ/2)|1⟩
+export const blochToStateVector = (
+  theta: number,
+  phi: number,
+): QuantumState => {
+  const halfTheta = theta / 2;
+
+  // α = cos(θ/2)
+  const alpha = complex(Math.cos(halfTheta), 0);
+
+  // β = e^(iφ) sin(θ/2) = (cos(φ) + i sin(φ)) * sin(θ/2)
+  const sinHalfTheta = Math.sin(halfTheta);
+  const beta = complex(
+    Math.cos(phi) * sinHalfTheta,
+    Math.sin(phi) * sinHalfTheta,
+  );
+
+  const state: QuantumState = {
+    amplitudes: [alpha, beta],
+  };
+
+  const bloch = stateVectorToBloch(state);
+  state.bloch = bloch;
+
+  return state;
+};
+
 // Create standard basis states
 export const createState = {
   zero: (): QuantumState => {

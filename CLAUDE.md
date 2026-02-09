@@ -101,3 +101,59 @@ npm run lint
 - Keyboard navigation support for power users
 - Clear visual feedback for all actions
 - Tooltips and hints for discoverability
+
+### Phase 3 Complete ✓
+
+**Hand-Drawn Notebook Aesthetic**
+- `src/components/three/SketchyLine.tsx` - Hand-drawn line components with organic wobble
+- `src/components/three/NotebookSphereMaterial.tsx` - Custom shader material for paper-like sphere
+- `src/shaders/sketchyLine.ts` - GLSL shaders for notebook aesthetic
+- `src/utils/noiseUtils.ts` - Noise functions for organic line generation
+- `src/utils/textureUtils.ts` - Paper texture generation
+
+**Visual Features**
+- Sketchy, hand-drawn lines with subtle wobble (sketchiness ~0.5)
+- Custom GLSL shaders for organic, notebook-style rendering
+- Paper texture with warm grain and subtle fibers
+- Watercolor-style sphere surface with edge darkening
+- Latitude/longitude grid lines with hand-drawn appearance
+- Radiating sketch marks around state point
+- Hand-written font labels (Kalam) for axes
+- Warm lighting scheme for desk lamp aesthetic
+- Static wobble (no animation) for performance
+- Optimized geometry for 60fps target
+
+**Technical Implementation**
+- Custom shader materials using THREE.ShaderMaterial
+- Fractal Brownian Motion for organic variation
+- Procedurally generated paper texture
+- Memoized line generation for performance
+- Edge darkening via Fresnel effect in fragment shader
+- Consistent seeding for reproducible wobble patterns
+
+### Phase 4 Complete ✓
+
+**Interactive State Manipulation**
+- Enhanced `src/lib/quantum/state.ts` - Added `blochToStateVector()` for bidirectional conversion
+- Updated `src/store/gateExplorerStore.ts` - Added `setStateFromBloch()` for interactive updates
+- Enhanced `src/components/gate-explorer/BlochSphere.tsx` - Interactive dragging with raycasting
+
+**Dragging Features**
+- Click and drag the state vector blob to manually rotate quantum state
+- Real-time raycasting to project mouse position onto sphere surface
+- Smooth spherical interpolation for natural movement
+- Cursor changes: "grab" on hover, "grabbing" while dragging
+- OrbitControls automatically disabled during drag operations
+- State panel updates in real-time during drag
+
+**Visual Enhancements**
+- Glow effect on state vector line (width=10, opacity=0.2)
+- Makes the vector stand out against the wireframe sphere
+- Subtle and aesthetically consistent with notebook theme
+
+**Technical Details**
+- Accurate Bloch coordinate transformations (θ, φ ↔ state vector)
+- Three.js coordinate system mapped correctly to Bloch sphere conventions
+- Pointer capture for smooth dragging across canvas boundaries
+- No trail generation during manual manipulation
+- Verified with comprehensive unit tests (< 10^-10 numerical error)

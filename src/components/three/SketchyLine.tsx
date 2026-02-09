@@ -12,6 +12,8 @@ interface SketchyLineProps {
   segments?: number;
   wobbleIntensity?: number;
   seed?: number;
+  renderOrder?: number;
+  depthTest?: boolean;
   dashed?: boolean;
 }
 
@@ -28,11 +30,23 @@ export const SketchyLine = ({
   wobbleIntensity = 0.015,
   seed = 0,
   dashed = false,
+  renderOrder,
+  depthTest = false,
 }: SketchyLineProps) => {
   // Generate wobbly line points (memoized for performance)
+  const [startX, startY, startZ] = start;
+  const [endX, endY, endZ] = end;
+
   const points = useMemo(
-    () => generateWobblyLine(start, end, segments, wobbleIntensity, seed),
-    [start[0], start[1], start[2], end[0], end[1], end[2], segments, wobbleIntensity, seed]
+    () =>
+      generateWobblyLine(
+        [startX, startY, startZ],
+        [endX, endY, endZ],
+        segments,
+        wobbleIntensity,
+        seed,
+      ),
+    [startX, startY, startZ, endX, endY, endZ, segments, wobbleIntensity, seed],
   );
 
   return (
@@ -46,8 +60,8 @@ export const SketchyLine = ({
       dashScale={dashed ? 10 : undefined}
       dashSize={dashed ? 0.05 : undefined}
       gapSize={dashed ? 0.05 : undefined}
-      depthTest={false}
-      renderOrder={999}
+      depthTest={depthTest}
+      renderOrder={renderOrder ?? 999}
     />
   );
 };
@@ -62,6 +76,10 @@ interface SketchyCircleProps {
   seed?: number;
   rotation?: [number, number, number];
   position?: [number, number, number];
+  filled?: boolean;
+  fillColor?: string;
+  fillOpacity?: number;
+  renderOrder?: number;
 }
 
 /**
@@ -77,6 +95,10 @@ export const SketchyCircle = ({
   seed = 0,
   rotation = [0, 0, 0],
   position = [0, 0, 0],
+  filled = false,
+  fillColor = "#333333",
+  fillOpacity = 0.8,
+  renderOrder,
 }: SketchyCircleProps) => {
   const points = useMemo(() => {
     const pts: THREE.Vector3[] = [];
@@ -90,8 +112,43 @@ export const SketchyCircle = ({
     return pts;
   }, [radius, segments, wobbleIntensity, seed]);
 
+  // Create filled circle mesh if needed
+  const fillGeometry = useMemo(() => {
+    if (!filled) return null;
+    const shape = new THREE.Shape();
+    const pts = [];
+    for (let i = 0; i <= segments; i++) {
+      const angle = (i / segments) * Math.PI * 2;
+      const wobble = Math.sin(angle * 8 + seed) * wobbleIntensity;
+      const r = radius + wobble;
+      pts.push({ x: Math.cos(angle) * r, y: Math.sin(angle) * r });
+    }
+    shape.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      shape.lineTo(pts[i].x, pts[i].y);
+    }
+    shape.closePath();
+    return new THREE.ShapeGeometry(shape);
+  }, [filled, radius, segments, wobbleIntensity, seed]);
+
+  const circleRenderOrder = renderOrder ?? 999;
+
   return (
     <group position={position} rotation={rotation}>
+      {/* Filled background if enabled */}
+      {filled && fillGeometry && (
+        <mesh geometry={fillGeometry} renderOrder={circleRenderOrder - 1}>
+          <meshBasicMaterial
+            color={fillColor}
+            transparent
+            opacity={fillOpacity}
+            side={THREE.DoubleSide}
+            depthTest={false}
+          />
+        </mesh>
+      )}
+
+      {/* Outline */}
       <Line
         points={points}
         color={color}
@@ -99,7 +156,7 @@ export const SketchyCircle = ({
         transparent
         opacity={opacity}
         depthTest={false}
-        renderOrder={999}
+        renderOrder={circleRenderOrder}
       />
     </group>
   );

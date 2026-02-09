@@ -8,13 +8,22 @@ export const colors = {
   },
 
   text: {
-    primary: "#2B2A27", // Warmer near-black
-    secondary: "#6B6A65", // Warm gray
-    muted: "#9C9B96", // Warm light gray
+    primary: "#1E3A8A", // Navy blue (ballpoint pen ink)
+    secondary: "#475569", // Slate gray (lighter ink)
+    muted: "#94A3B8", // Light slate
     inverse: "#FFFFFF",
   },
 
-  // Quantum accents - our brand identity
+  // Highlighter colors - for active states and emphasis
+  highlighter: {
+    pink: "#FBCFE8", // Pink highlighter
+    orange: "#FED7AA", // Orange highlighter
+    green: "#BBF7D0", // Green highlighter
+    blue: "#BFDBFE", // Blue highlighter
+    peach: "#FECACA", // Peach/salmon highlighter
+  },
+
+  // Quantum accents - our brand identity (keep for non-highlighted elements)
   quantum: {
     deepIndigo: "#2D3561",
     electricBlue: "#4F7CFF",
@@ -32,14 +41,14 @@ export const colors = {
   border: {
     primary: "#E8E6E0", // Warmer, more paper-like
     secondary: "#D4D2CC", // Subtle warmth
-    focus: "#4F7CFF",
-    subtle: "rgba(45, 53, 97, 0.08)", // For very light dividers
+    focus: "#BFDBFE", // Blue highlighter for focus
+    subtle: "rgba(30, 58, 138, 0.08)", // Navy with transparency
   },
 
-  // Interactive states
-  hover: "rgba(79, 124, 255, 0.1)",
-  active: "rgba(45, 53, 97, 0.15)",
-  focus: "rgba(79, 124, 255, 0.3)",
+  // Interactive states - using highlighter colors
+  hover: "rgba(191, 219, 254, 0.3)", // Blue highlighter, subtle
+  active: "rgba(191, 219, 254, 0.6)", // Blue highlighter, medium
+  focus: "rgba(191, 219, 254, 0.8)", // Blue highlighter, strong
   disabled: "rgba(107, 107, 107, 0.3)",
 
   // Component-specific semantic colors
@@ -66,15 +75,14 @@ export const borderRadius = {
 
 export const typography = {
   heading: {
-    fontFamily: "'Crimson Pro', serif", // Elegant serif for headings
+    fontFamily: "'Caveat', cursive", // Hand-drawn for headers (lab notebook style)
     weights: {
       regular: 400,
-      semibold: 600,
       bold: 700,
     },
   },
   body: {
-    fontFamily: "'Inter', -apple-system, system-ui, sans-serif", // Crisp sans-serif
+    fontFamily: "'Inter', -apple-system, system-ui, sans-serif", // Crisp sans-serif for UI
     weights: {
       regular: 400,
       medium: 500,
@@ -82,7 +90,14 @@ export const typography = {
     },
   },
   mono: {
-    fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+    fontFamily: "'Courier Prime', 'Courier New', monospace", // Typewriter for data/numbers
+  },
+  handwritten: {
+    fontFamily: "'Kalam', cursive", // Hand-drawn for 3D labels and annotations
+    weights: {
+      regular: 400,
+      bold: 700,
+    },
   },
 
   // Type scale for clear hierarchy

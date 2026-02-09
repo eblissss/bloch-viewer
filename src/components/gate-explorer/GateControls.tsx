@@ -1,29 +1,14 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { gateLibrary, GateInfo } from "@/lib/quantum/gates";
-import { Button } from "@/components/ui/Button";
-import { colors, borderRadius, effects } from "@/design/tokens";
+import { colors, effects, typography } from "@/design/tokens";
+import { SketchyBorder } from "@/components/ui/SketchyBorder";
 
 interface GateControlsProps {
   onGateApply: (gateId: string, theta?: number) => void;
-  compact?: boolean;
-  fluid?: boolean;
 }
 
-// Category metadata with icons and descriptions
-const categoryMeta = {
-  all: { icon: "⊞", label: "All Gates", desc: "View all gates" },
-  pauli: { icon: "σ", label: "Pauli", desc: "X, Y, Z rotations" },
-  clifford: { icon: "H", label: "Clifford", desc: "Hadamard & basis" },
-  phase: { icon: "φ", label: "Phase", desc: "S, T, phase shifts" },
-  rotation: { icon: "R", label: "Rotation", desc: "Parametric gates" },
-};
-
-export const GateControls = ({
-  onGateApply,
-  compact = false,
-}: GateControlsProps) => {
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+export const GateControls = ({ onGateApply }: GateControlsProps) => {
   const [selectedRotationGate, setSelectedRotationGate] = useState<
     string | null
   >(null);
@@ -35,246 +20,213 @@ export const GateControls = ({
     Rz: Math.PI / 2,
   });
 
-  const categories = ["all", "pauli", "clifford", "phase", "rotation"] as const;
-
-  const filteredGates =
-    selectedCategory === "all"
-      ? gateLibrary.filter((g) => !g.isParameterized)
-      : gateLibrary.filter(
-          (g) => !g.isParameterized && g.category === selectedCategory,
-        );
-
+  // Organize gates by category
+  const pauliGates = gateLibrary.filter(
+    (g) => !g.isParameterized && g.category === "pauli",
+  );
+  const cliffordGates = gateLibrary.filter(
+    (g) => !g.isParameterized && g.category === "clifford",
+  );
+  const phaseGates = gateLibrary.filter(
+    (g) => !g.isParameterized && g.category === "phase",
+  );
   const rotationGates = gateLibrary.filter((g) => g.isParameterized);
-  const showRotationGates = selectedCategory === "rotation";
-
-  const spacing = compact ? "gap-3" : "gap-6";
-  const gridCols = compact ? "grid-cols-3 xl:grid-cols-4" : "grid-cols-6";
 
   return (
-    <div className={`flex flex-col ${spacing}`}>
-      {/* Enhanced Category tabs with icons */}
-      <div
-        className="rounded-xl p-1 flex gap-1 flex-wrap"
-        style={{
-          backgroundColor: colors.surface.secondary,
-        }}
-      >
-        {categories.map((cat) => {
-          const meta = categoryMeta[cat];
-          const isSelected = selectedCategory === cat;
-
-          return (
-            <motion.button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className="relative px-4 py-2.5 font-medium text-sm rounded-lg transition-all flex items-center gap-2 min-w-0"
-              style={{
-                backgroundColor: isSelected
-                  ? colors.surface.primary
-                  : "transparent",
-                color: isSelected ? colors.text.primary : colors.text.secondary,
-                borderRadius: borderRadius.lg,
-                boxShadow: isSelected ? effects.shadow.subtle : "none",
-              }}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              transition={{ type: "spring", stiffness: 400, damping: 25 }}
-            >
-              <span className="text-base flex-shrink-0">{meta.icon}</span>
-              <span className="flex-shrink-0">{meta.label}</span>
-
-              {/* Active indicator */}
-              {isSelected && (
-                <motion.div
-                  layoutId="activeTab"
-                  className="absolute inset-0 rounded-lg"
-                  style={{
-                    border: `2px solid ${colors.quantum.electricBlue}`,
-                    borderRadius: borderRadius.lg,
-                  }}
-                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                />
-              )}
-            </motion.button>
-          );
-        })}
-      </div>
-
-      {/* Gate buttons grid - includes rotation gates when rotation tab selected */}
-      <div className={`grid ${gridCols} gap-3`}>
-        {filteredGates.map((gate) => (
-          <GateButton
-            key={gate.id}
-            gate={gate}
-            onApply={() => onGateApply(gate.id)}
-            compact={compact}
-          />
-        ))}
-
-        {/* Rotation gates appear in the same grid when rotation tab is selected */}
-        {showRotationGates &&
-          rotationGates.map((gate) => (
-            <motion.button
+    <div className="flex flex-col gap-6">
+      {/* Pauli Gates Section */}
+      <Section title="Pauli Gates" highlightColor={colors.highlighter.pink}>
+        <div className="grid grid-cols-3 gap-3">
+          {pauliGates.map((gate) => (
+            <StickerButton
               key={gate.id}
-              onClick={() =>
+              gate={gate}
+              onApply={() => onGateApply(gate.id)}
+            />
+          ))}
+        </div>
+      </Section>
+
+      {/* Clifford Gates Section */}
+      <Section title="Clifford Gates" highlightColor={colors.highlighter.blue}>
+        <div className="grid grid-cols-3 gap-3">
+          {cliffordGates.map((gate) => (
+            <StickerButton
+              key={gate.id}
+              gate={gate}
+              onApply={() => onGateApply(gate.id)}
+            />
+          ))}
+        </div>
+      </Section>
+
+      {/* Phase Gates Section */}
+      <Section title="Phase Gates" highlightColor={colors.highlighter.green}>
+        <div className="grid grid-cols-3 gap-3">
+          {phaseGates.map((gate) => (
+            <StickerButton
+              key={gate.id}
+              gate={gate}
+              onApply={() => onGateApply(gate.id)}
+            />
+          ))}
+        </div>
+      </Section>
+
+      {/* Rotation Gates Section */}
+      <Section
+        title="Rotation Gates"
+        highlightColor={colors.highlighter.orange}
+      >
+        <div className="grid grid-cols-3 gap-3">
+          {rotationGates.map((gate) => (
+            <StickerButton
+              key={gate.id}
+              gate={gate}
+              onApply={() =>
                 setSelectedRotationGate(
                   selectedRotationGate === gate.id ? null : gate.id,
                 )
               }
-              className="relative flex flex-col items-center justify-center gap-1.5 p-4 rounded-lg"
-              style={{
-                backgroundColor:
-                  selectedRotationGate === gate.id
-                    ? colors.quantum.deepIndigo
-                    : colors.surface.secondary,
-                borderRadius: borderRadius.lg,
-                minHeight: compact ? "72px" : "88px",
-              }}
-              whileHover={{
-                scale: 1.02,
-                backgroundColor:
-                  selectedRotationGate === gate.id
-                    ? colors.quantum.deepIndigo
-                    : colors.surface.primary,
-                boxShadow: effects.shadow.soft,
-              }}
-              whileTap={{ scale: 0.98 }}
-              transition={{ type: "spring", stiffness: 400, damping: 25 }}
-            >
-              {/* Symbol */}
-              <span
-                className="text-lg font-bold font-mono"
-                style={{
-                  color:
-                    selectedRotationGate === gate.id
-                      ? colors.text.inverse
-                      : colors.quantum.deepIndigo,
-                }}
-              >
-                {gate.symbol}
-              </span>
-
-              {/* Shortened name - just the axis */}
-              <span
-                className="text-xs font-medium"
-                style={{
-                  color:
-                    selectedRotationGate === gate.id
-                      ? colors.text.inverse
-                      : colors.text.secondary,
-                }}
-              >
-                {gate.id === "Rx"
-                  ? "X-axis"
-                  : gate.id === "Ry"
-                    ? "Y-axis"
-                    : "Z-axis"}
-              </span>
-
-              {/* Selection indicator */}
-              {selectedRotationGate === gate.id && (
-                <motion.div
-                  layoutId="selectedRotation"
-                  className="absolute inset-0 rounded-lg"
-                  style={{
-                    border: `2px solid ${colors.quantum.electricBlue}`,
-                    borderRadius: borderRadius.lg,
-                  }}
-                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                />
-              )}
-            </motion.button>
+              isSelected={selectedRotationGate === gate.id}
+            />
           ))}
-      </div>
+        </div>
 
-      {/* Progressive disclosure - rotation controls appear only when gate selected */}
-      <AnimatePresence>
-        {showRotationGates &&
-          selectedRotationGate &&
-          rotationGates.find((g) => g.id === selectedRotationGate) && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            >
-              <RotationGateControl
-                angle={rotationAngles[selectedRotationGate]}
-                onAngleChange={(angle) =>
-                  setRotationAngles((prev) => ({
-                    ...prev,
-                    [selectedRotationGate]: angle,
-                  }))
-                }
-                onApply={() => {
-                  onGateApply(
-                    selectedRotationGate,
-                    rotationAngles[selectedRotationGate],
-                  );
-                  setSelectedRotationGate(null);
-                }}
-              />
-            </motion.div>
-          )}
-      </AnimatePresence>
+        {/* Rotation angle control */}
+        <AnimatePresence>
+          {selectedRotationGate &&
+            rotationGates.find((g) => g.id === selectedRotationGate) && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              >
+                <RotationGateControl
+                  angle={rotationAngles[selectedRotationGate]}
+                  onAngleChange={(angle) =>
+                    setRotationAngles((prev) => ({
+                      ...prev,
+                      [selectedRotationGate]: angle,
+                    }))
+                  }
+                  onApply={() => {
+                    onGateApply(
+                      selectedRotationGate,
+                      rotationAngles[selectedRotationGate],
+                    );
+                    setSelectedRotationGate(null);
+                  }}
+                />
+              </motion.div>
+            )}
+        </AnimatePresence>
+      </Section>
     </div>
   );
 };
 
-interface GateButtonProps {
-  gate: GateInfo;
-  onApply: () => void;
-  compact?: boolean;
+// Section with marker-style header and highlighter color
+interface SectionProps {
+  title: string;
+  highlightColor: string;
+  children: React.ReactNode;
 }
 
-const GateButton = ({ gate, onApply, compact = false }: GateButtonProps) => {
+const Section = ({ title, highlightColor, children }: SectionProps) => {
   return (
-    <motion.button
-      className="group relative flex flex-col items-center justify-center gap-1.5 p-4 rounded-lg"
-      style={{
-        backgroundColor: colors.surface.secondary,
-        borderRadius: borderRadius.lg,
-        minHeight: compact ? "72px" : "88px",
-      }}
-      onClick={onApply}
-      whileHover={{
-        scale: 1.02,
-        backgroundColor: colors.surface.primary,
-        boxShadow: effects.shadow.soft,
-      }}
-      whileTap={{ scale: 0.98 }}
-      transition={{ type: "spring", stiffness: 400, damping: 25 }}
-    >
-      {/* Symbol */}
-      <span
-        className="text-3xl font-bold font-mono"
-        style={{ color: colors.quantum.deepIndigo }}
-      >
-        {gate.symbol}
-      </span>
-
-      {/* Name */}
-      <span
-        className="text-xs font-medium"
-        style={{ color: colors.text.secondary }}
-      >
-        {gate.name}
-      </span>
-
-      {/* Tooltip */}
-      <div
-        className="absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full px-3 py-1.5 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10"
-        style={{
-          backgroundColor: colors.text.primary,
-          color: colors.text.inverse,
-          borderRadius: borderRadius.md,
-          boxShadow: effects.shadow.medium,
-        }}
-      >
-        <div className="text-xs font-semibold">{gate.name}</div>
-        <div className="text-[10px] opacity-80 mt-0.5">{gate.description}</div>
+    <div className="space-y-3">
+      {/* Marker header */}
+      <div className="relative inline-block">
+        {/* Highlighter background */}
+        <div
+          className="absolute inset-0 -inset-x-2 -inset-y-0.5"
+          style={{
+            backgroundColor: highlightColor,
+            opacity: 0.5,
+            transform: "skewX(-2deg)",
+            borderRadius: "2px",
+          }}
+        />
+        {/* Text */}
+        <h3
+          className="font-handwritten font-bold relative"
+          style={{
+            fontSize: typography.scale.h3,
+            color: colors.text.primary,
+            letterSpacing: "0.02em",
+          }}
+        >
+          {title}
+        </h3>
       </div>
-    </motion.button>
+      {children}
+    </div>
+  );
+};
+
+// Sticker-style button with rough edges
+interface StickerButtonProps {
+  gate: GateInfo;
+  onApply: () => void;
+  isSelected?: boolean;
+}
+
+const StickerButton = ({
+  gate,
+  onApply,
+  isSelected = false,
+}: StickerButtonProps) => {
+  return (
+    <SketchyBorder
+      padding={0}
+      backgroundColor={`${colors.surface.primary}60`}
+      borderColor={colors.text.primary}
+      roughness={1.5}
+      strokeWidth={1.5}
+      className="relative"
+    >
+      <motion.button
+        className="w-full flex flex-col items-center justify-center gap-1 p-3 relative overflow-hidden"
+        style={{
+          minHeight: "72px",
+        }}
+        onClick={onApply}
+        whileHover={{
+          scale: 1.05,
+          y: -3,
+          transition: { type: "spring", stiffness: 400, damping: 15 },
+        }}
+        whileTap={{
+          scale: 0.95,
+          y: 0,
+          transition: { duration: 0.1 },
+        }}
+        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+      >
+        {/* Radial peach gradient for selected state */}
+        {isSelected && (
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: `radial-gradient(circle at center, ${colors.highlighter.peach} 0%, ${colors.highlighter.peach}CC 20%, ${colors.highlighter.peach}66 40%, transparent 60%)`,
+            }}
+          />
+        )}
+
+        {/* Symbol - handwritten style */}
+        <span
+          className="text-2xl font-bold font-handwritten relative z-10"
+          style={{
+            color: colors.text.primary,
+            transform: "rotate(-2deg)",
+          }}
+        >
+          {gate.symbol}
+        </span>
+      </motion.button>
+    </SketchyBorder>
   );
 };
 
@@ -302,70 +254,140 @@ const RotationGateControl = ({
   };
 
   return (
-    <div
-      className="p-4 rounded-lg space-y-3"
-      style={{
-        backgroundColor: colors.surface.secondary,
-        borderRadius: borderRadius.lg,
-      }}
+    <SketchyBorder
+      padding={16}
+      backgroundColor={`${colors.surface.primary}60`}
+      borderColor={colors.text.primary}
+      roughness={1.5}
+      strokeWidth={1.5}
+      className="mt-3"
     >
-      {/* Angle slider with value display */}
-      <div className="flex items-center gap-3">
-        <span
-          className="text-sm font-medium"
-          style={{ color: colors.text.secondary }}
-        >
-          Angle:
-        </span>
-        <input
-          type="range"
-          min="0"
-          max={2 * Math.PI}
-          step={Math.PI / 32}
-          value={angle}
-          onChange={(e) => onAngleChange(parseFloat(e.target.value))}
-          className="flex-1"
-          style={{ accentColor: colors.quantum.electricBlue }}
-        />
-        <span
-          className="text-sm font-mono font-semibold min-w-[4rem] text-right"
-          style={{ color: colors.text.primary }}
-        >
-          {formatAngle(angle)}
-        </span>
-      </div>
-
-      {/* Quick presets and apply */}
-      <div className="flex gap-2">
-        {[Math.PI / 4, Math.PI / 2, Math.PI].map((presetAngle) => (
-          <button
-            key={presetAngle}
-            onClick={() => onAngleChange(presetAngle)}
-            className="px-3 py-1.5 text-xs font-mono rounded transition-colors"
+      <div className="space-y-4">
+        {/* Section header */}
+        <div className="relative inline-block ml-2 mt-1 -mb-1">
+          <div
+            className="absolute inset-0 -inset-x-2 -inset-y-0.5"
             style={{
-              borderRadius: borderRadius.sm,
-              backgroundColor:
-                Math.abs(angle - presetAngle) < 0.01
-                  ? colors.quantum.deepIndigo
-                  : colors.surface.tertiary,
-              color:
-                Math.abs(angle - presetAngle) < 0.01
-                  ? colors.text.inverse
-                  : colors.text.primary,
+              backgroundColor: colors.highlighter.orange,
+              opacity: 0.5,
+              transform: "skewX(-2deg)",
+              borderRadius: "2px",
+            }}
+          />
+          <h4
+            className="font-handwritten font-bold relative"
+            style={{
+              fontSize: typography.scale.h3,
+              color: colors.text.primary,
+              letterSpacing: "0.02em",
             }}
           >
-            {formatAngle(presetAngle)}
-          </button>
-        ))}
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={onApply}
-          className="ml-auto"
-        >
-          Apply
-        </Button>
+            Angle
+          </h4>
+        </div>
+
+        {/* Angle slider with value display */}
+        <div className="flex items-center gap-3 w-full max-w-md">
+          <div className="relative flex-1 h-8 flex items-center">
+            {/* Hand-drawn track background */}
+            <div
+              className="absolute left-0 right-0 h-2"
+              style={{
+                top: "50%",
+                transform: "translateY(-50%)",
+                backgroundColor: colors.surface.tertiary,
+                border: `1.5px solid ${colors.border.secondary}`,
+                borderRadius: "12px",
+                boxShadow: "inset 0 1px 2px rgba(0,0,0,0.1)",
+              }}
+            />
+            {/* Filled portion */}
+            <div
+              className="absolute left-0 h-2"
+              style={{
+                top: "50%",
+                transform: "translateY(-50%)",
+                width: `${(angle / (2 * Math.PI)) * 100}%`,
+                backgroundColor: colors.quantum.electricBlue,
+                opacity: 0.6,
+                borderRadius: "12px 0 0 12px",
+              }}
+            />
+            {/* Actual input */}
+            <input
+              type="range"
+              min="0"
+              max={2 * Math.PI}
+              step={Math.PI / 32}
+              value={angle}
+              onChange={(e) => onAngleChange(parseFloat(e.target.value))}
+              className="relative w-full h-8 appearance-none bg-transparent cursor-pointer z-10"
+              style={{
+                WebkitAppearance: "none",
+                MozAppearance: "none",
+              }}
+            />
+          </div>
+          <span
+            className="font-mono font-semibold text-base min-w-[4rem] text-right"
+            style={{
+              color: colors.text.primary,
+              fontFamily: typography.mono.fontFamily,
+            }}
+          >
+            {formatAngle(angle)}
+          </span>
+        </div>
+
+        {/* Quick presets and apply */}
+        <div className="flex gap-2 items-center flex-wrap">
+          {[Math.PI / 4, Math.PI / 2, Math.PI].map((presetAngle) => (
+            <SketchyBorder
+              key={presetAngle}
+              padding={0}
+              backgroundColor={
+                Math.abs(angle - presetAngle) < 0.01
+                  ? colors.highlighter.blue
+                  : colors.surface.primary
+              }
+              borderColor={colors.text.primary}
+              roughness={1.2}
+              strokeWidth={1}
+            >
+              <button
+                onClick={() => onAngleChange(presetAngle)}
+                className="px-3 py-1.5 text-xs font-mono transition-transform active:scale-95"
+                style={{
+                  color: colors.text.primary,
+                  fontFamily: typography.mono.fontFamily,
+                }}
+              >
+                {formatAngle(presetAngle)}
+              </button>
+            </SketchyBorder>
+          ))}
+          <div className="ml-auto">
+            <SketchyBorder
+              padding={0}
+              backgroundColor={colors.quantum.electricBlue}
+              borderColor={colors.text.primary}
+              roughness={1.5}
+              strokeWidth={1.5}
+            >
+              <button
+                onClick={onApply}
+                className="px-4 py-2 font-handwritten font-bold text-sm transition-transform active:scale-95"
+                style={{
+                  color: colors.text.inverse,
+                  backgroundImage: effects.paperTexture.subtle,
+                }}
+              >
+                Apply
+              </button>
+            </SketchyBorder>
+          </div>
+        </div>
       </div>
-    </div>
+    </SketchyBorder>
   );
 };
