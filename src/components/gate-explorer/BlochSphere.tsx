@@ -7,6 +7,8 @@ import { seedFromString } from "@/utils/noiseUtils";
 import { useGateExplorerStore } from "@/store/gateExplorerStore";
 import { ThreeEvent } from "@react-three/fiber";
 
+const KALAM_FONT_URL = `${import.meta.env.BASE_URL}fonts/Kalam-Regular.ttf`;
+
 // Billboard text that always faces the camera with hand-drawn styling
 const BillboardText = ({
   position,
@@ -40,7 +42,7 @@ const BillboardText = ({
       color={color}
       anchorX="center"
       anchorY="middle"
-      font="/fonts/Kalam-Regular.ttf"
+      font={KALAM_FONT_URL}
       outlineWidth={0.01}
       outlineColor="#ffffff"
       outlineOpacity={0.5}
